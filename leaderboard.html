@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Leaderboard - Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item" data-tooltip="Home"><i class="fas fa-home"></i>
+                        <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item" data-tooltip="Challenges"><i class="fas fa-fire"></i>
+                        <span>Challenges</span></a></li>
+                <li><a href="leaderboard.html" class="nav-item active" data-tooltip="Leaderboard"><i
+                            class="fas fa-trophy"></i> <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item" data-tooltip="Gallery"><i class="fas fa-images"></i>
+                        <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item" data-tooltip="Settings"><i class="fas fa-cog"></i>
+                        <span>Settings</span></a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="profile-container">
+                <header class="profile-header">
+                    <h1>Global Hall of Fame</h1>
+                    <p class="profile-subtitle">The world's best "invisible" artists, voted by you!</p>
+                </header>
+
+                <div class="lb-tabs" style="display: flex; gap: 1rem; margin-bottom: 2rem; justify-content: center;">
+                    <button class="secondary-btn active" id="tab-global" onclick="switchTab('global')">Global</button>
+                    <button class="secondary-btn" id="tab-daily" onclick="switchTab('daily')">Daily Challenge</button>
+                </div>
+
+                <div id="leaderboard-grid" class="leaderboard-grid">
+                    <!-- Leaderboard items injected via JS -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let currentTab = 'global';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Check if redirected from daily challenge
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'daily' || window.location.hash === '#daily') {
+                switchTab('daily');
+            } else {
+                loadLeaderboard();
+            }
+        });
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.lb-tabs button').forEach(b => b.classList.remove('active', 'primary-btn'));
+            document.querySelectorAll('.lb-tabs button').forEach(b => b.classList.add('secondary-btn'));
+
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.remove('secondary-btn');
+            activeBtn.classList.add('primary-btn', 'active');
+
+            loadLeaderboard();
+        }
+
+        function loadLeaderboard() {
+            const grid = document.getElementById('leaderboard-grid');
+            let leaderboard = JSON.parse(localStorage.getItem('globalLeaderboard')) || [];
+
+            // Filter based on tab
+            if (currentTab === 'daily') {
+                leaderboard = leaderboard.filter(item => item.difficulty === 'daily');
+                if (leaderboard.length === 0) {
+                    grid.innerHTML = '<div class="empty-state"><p>No entries for today yet. Be the first!</p></div>';
+                    return;
+                }
+            } else {
+                // Exclude daily from global? Or keep all? Usually separate.
+                leaderboard = leaderboard.filter(item => item.difficulty !== 'daily');
+            }
+
+            // Re-sort by likes just in case
+            leaderboard.sort((a, b) => b.likes - a.likes);
+
+            grid.innerHTML = '';
+
+            leaderboard.forEach((entry, index) => {
+                const rankClass = index < 3 ? `rank-${index + 1}` : '';
+                const likedKey = `liked_${entry.id}`;
+                const isLiked = localStorage.getItem(likedKey) === 'true';
+
+                const card = document.createElement('div');
+                card.className = `leaderboard-card ${rankClass}`;
+                card.style.animationDelay = `${index * 0.1}s`; // Staggered entry
+                card.innerHTML = `
+                    <div class="rank-badge">${index + 1}</div>
+                    <div class="lb-image">
+                        <img src="${entry.image}" alt="Art by ${entry.username}" onerror="this.src='assets/placeholder.png'">
+                    </div>
+                    <div class="lb-info">
+                        <h3>${entry.username} ${index < 3 ? '🏆' : ''}</h3>
+                        <div class="lb-meta">
+                            <span><i class="fas fa-info-circle"></i> ${entry.difficulty === 'daily' ? 'Daily' : entry.difficulty}</span>
+                            <span><i class="fas fa-clock"></i> ${new Date(entry.timestamp).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                    <div class="lb-likes">
+                        <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike(${entry.id}, this)">
+                            <i class="${isLiked ? 'fas' : 'far'} fa-heart"></i>
+                        </button>
+                        <span class="like-count">${entry.likes}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleLike(id, btn) {
+            const likedKey = `liked_${id}`;
+            const isLiked = localStorage.getItem(likedKey) === 'true';
+
+            let leaderboard = JSON.parse(localStorage.getItem('globalLeaderboard')) || [];
+            const entryIndex = leaderboard.findIndex(e => e.id === id);
+
+            if (entryIndex !== -1) {
+                if (isLiked) {
+                    leaderboard[entryIndex].likes--;
+                    localStorage.removeItem(likedKey);
+                    btn.classList.remove('liked');
+                    btn.querySelector('i').className = 'far fa-heart';
+
+                } else {
+                    leaderboard[entryIndex].likes++;
+                    localStorage.setItem(likedKey, 'true');
+                    btn.classList.add('liked');
+                    btn.querySelector('i').className = 'fas fa-heart';
+                }
+
+                // Update UI count
+                btn.nextElementSibling.textContent = leaderboard[entryIndex].likes;
+
+                // Save updated leaderboard logic
+                localStorage.setItem('globalLeaderboard', JSON.stringify(leaderboard));
+            }
+        }
+    </script>
+</body>
+
+</html>

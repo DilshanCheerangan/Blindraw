@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invisible Art Challenge - Results</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body class="result-page">
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item" data-tooltip="Home"><i class="fas fa-home"></i>
+                        <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item" data-tooltip="Challenges"><i class="fas fa-fire"></i>
+                        <span>Challenges</span></a></li>
+                <li><a href="leaderboard.html" class="nav-item" data-tooltip="Leaderboard"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item" data-tooltip="Gallery"><i class="fas fa-images"></i>
+                        <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item" data-tooltip="Settings"><i class="fas fa-cog"></i>
+                        <span>Settings</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="game-container">
+                <header class="game-header">
+                    <h1>Invisible Art Challenge</h1>
+                    <!-- The result page header does not need a timer or score -->
+                </header>
+
+                <main class="result-main">
+                    <div class="drawing-section">
+                        <h3>Your Masterpiece</h3>
+                        <div class="canvas-container">
+                            <img id="drawn-image" src="" alt="Your finished drawing" />
+                        </div>
+                    </div>
+
+                    <!-- Match Result -->
+                    <div id="match-result" class="match-result">
+                        <div class="result-content">
+                            <h2 style="color:white; margin-bottom:0.5rem">Match Score: <span id="match-score">92%</span>
+                            </h2>
+                            <!-- Replay Button -->
+                            <button onclick="playReplay()" class="secondary-btn small"
+                                style="margin-bottom: 1rem; background: rgba(255,255,255,0.2); color: white; border: 1px solid white;">
+                                <i class="fas fa-play"></i> Watch Replay
+                            </button>
+                            <p class="match-message" id="match-message">"Impressive! You have the eyes of a hawk."</p>
+                        </div>
+                    </div>
+
+                    <!-- Submission UI Container (will be injected by JS) -->
+                    <!-- or rather, ShowSubmissionUI creates a modal. -->
+
+                    <div class="game-controls">
+                        <button id="reveal-btn" class="primary-btn" style="display:none">Reveal</button>
+                        <!-- Hidden on result page -->
+                        <a href="index.html" class="secondary-btn">Back to Home</a>
+                        <a href="leaderboard.html" class="primary-btn">Leaderboard</a>
+                    </div>
+                </main>
+
+                <div class="game-controls">
+                    <button id="restart-btn" class="secondary-btn">Restart Game</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- This script will retrieve and display the feedback and image from local storage -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const feedbackElement = document.getElementById('match-feedback');
+            const drawnImageElement = document.getElementById('drawn-image');
+            const storedFeedback = localStorage.getItem('aiFeedback');
+            const storedImage = localStorage.getItem('drawnImage');
+
+            if (storedFeedback) {
+                feedbackElement.textContent = storedFeedback;
+            } else {
+                feedbackElement.textContent = "AI analysis failed. Please try again.";
+            }
+
+            if (storedImage) {
+                drawnImageElement.src = storedImage;
+            } else {
+                drawnImageElement.alt = "Drawn image not found.";
+            }
+
+            document.getElementById('restart-btn').addEventListener('click', function () {
+                localStorage.removeItem('aiFeedback');
+                // localStorage.removeItem('drawnImage'); // Optional: keep it or remove it. 
+                // Removed clearing to avoid issues if we want to revisit. 
+                // Actually script.js clears on new start anyway.
+                window.location.href = 'index.html';
+            });
+        });
+    </script>
+</body>
+
+</html>

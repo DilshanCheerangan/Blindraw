@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Challenge - Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Specific overrides for creation mode */
+        #drawing-canvas {
+            border: 2px solid #e2e8f0;
+            background-color: #fff;
+            cursor: crosshair;
+        }
+
+        .drawing-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item"><i class="fas fa-home"></i> <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item"><i class="fas fa-fire"></i> <span>Challenges</span></a>
+                </li>
+                <li><a href="leaderboard.html" class="nav-item"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item"><i class="fas fa-images"></i> <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="profile-container drawing-container">
+                <header class="profile-header">
+                    <h1>Create a Challenge</h1>
+                    <p class="profile-subtitle">Draw something for others to redraw invisibly!</p>
+                </header>
+
+                <div class="game-container">
+                    <div class="game-main">
+                        <canvas id="drawing-canvas" width="600" height="400"></canvas>
+                    </div>
+
+                    <div class="tools-section">
+                        <div class="colors">
+                            <div class="color-option active" style="background-color: #000000;" data-color="#000000">
+                            </div>
+                            <div class="color-option" style="background-color: #e53e3e;" data-color="#e53e3e"></div>
+                            <div class="color-option" style="background-color: #38a169;" data-color="#38a169"></div>
+                            <div class="color-option" style="background-color: #3182ce;" data-color="#3182ce"></div>
+                            <div class="color-option" style="background-color: #d69e2e;" data-color="#d69e2e"></div>
+                            <div class="color-option" style="background-color: #805ad5;" data-color="#805ad5"></div>
+                        </div>
+
+                        <div class="tool-actions">
+                            <button id="clear-btn" class="secondary-btn">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="game-controls" style="margin-top: 2rem;">
+                        <input type="text" id="challenge-title" class="submission-input"
+                            placeholder="Name your challenge..." style="margin-bottom: 1rem;">
+                        <button id="save-challenge-btn" class="primary-btn">Publish Challenge</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Simple script for visible drawing
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let currentColor = '#000000';
+
+        // Set canvas size
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = 400; // Fixed height
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5;
+
+        // Colors
+        document.querySelectorAll('.color-option').forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                document.querySelectorAll('.color-option').forEach(c => c.classList.remove('active'));
+                e.target.classList.add('active');
+                currentColor = e.target.dataset.color;
+            });
+        });
+
+        // Drawing Events
+        function start(e) {
+            isDrawing = true;
+            draw(e);
+        }
+        function end() {
+            isDrawing = false;
+            ctx.beginPath();
+        }
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || e.touches[0].clientX) - rect.left;
+            const y = (e.clientY || e.touches[0].clientY) - rect.top;
+
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = currentColor;
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mouseup', end);
+        canvas.addEventListener('mousemove', draw);
+
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); });
+        canvas.addEventListener('touchend', end);
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); });
+
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        });
+
+        // Save Logic
+        document.getElementById('save-challenge-btn').addEventListener('click', () => {
+            const title = document.getElementById('challenge-title').value.trim();
+            if (!title) { alert('Please give your challenge a name!'); return; }
+
+            const image = canvas.toDataURL();
+            const challenge = {
+                id: Date.now(),
+                title: title,
+                image: image,
+                author: JSON.parse(localStorage.getItem('userProfile'))?.name || 'Anonymous',
+                plays: 0
+            };
+
+            const challenges = JSON.parse(localStorage.getItem('customChallenges')) || [];
+            challenges.unshift(challenge);
+            localStorage.setItem('customChallenges', JSON.stringify(challenges));
+
+            alert('Challenge Published!');
+            window.location.href = 'challenges.html';
+        });
+
+        // Dark Mode Check
+        if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+    </script>
+</body>
+
+</html>

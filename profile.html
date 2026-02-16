@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Gallery - Invisible Art Challenge</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item"><i class="fas fa-home"></i> <span>Home</span></a></li>
+                <li><a href="leaderboard.html" class="nav-item"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item active"><i class="fas fa-images"></i>
+                        <span>Gallery</span></a></li>
+                <!-- We can add 'Play' if we want a direct link to a default game or just keep Home as the hub -->
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="profile-container">
+                <header class="profile-header">
+                    <h1>My Masterpieces</h1>
+                    <p class="profile-subtitle">A collection of your "invisible" art.</p>
+                </header>
+
+                <!-- StatsRow -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon">🎨</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="total-drawings">0</span>
+                            <span class="stat-label">Total Drawings</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔥</div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="favorite-difficulty">-</span>
+                            <span class="stat-label">Favorite Mode</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gallery Grid -->
+                <div id="gallery-grid" class="gallery-grid">
+                    <!-- Gallery items will be injected here via JS -->
+                    <div class="empty-state">
+                        <i class="fas fa-paint-brush"></i>
+                        <p>No drawings yet! Start a game to fill your gallery.</p>
+                        <a href="index.html" class="primary-btn small">Start Drawing</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            loadGallery();
+            loadProfileData();
+
+            // Dark Mode Check
+            if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+        });
+
+        function loadProfileData() {
+            const profile = JSON.parse(localStorage.getItem('userProfile')) || { name: 'My Masterpieces', bio: 'A collection of your "invisible" art.' };
+            document.getElementById('profile-name').textContent = profile.name;
+            document.getElementById('profile-bio').textContent = profile.bio;
+        }
+
+        function editProfile() {
+            document.getElementById('edit-form').style.display = 'block';
+            const profile = JSON.parse(localStorage.getItem('userProfile')) || { name: 'My Masterpieces', bio: '' };
+            document.getElementById('edit-name').value = profile.name === 'My Masterpieces' ? '' : profile.name;
+            document.getElementById('edit-bio').value = profile.bio;
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('edit-name').value.trim() || 'My Masterpieces';
+            const bio = document.getElementById('edit-bio').value.trim() || 'A collection of your "invisible" art.';
+
+            localStorage.setItem('userProfile', JSON.stringify({ name, bio }));
+
+            document.getElementById('profile-name').textContent = name;
+            document.getElementById('profile-bio').textContent = bio;
+            document.getElementById('edit-form').style.display = 'none';
+        }
+
+        function cancelEdit() {
+            document.getElementById('edit-form').style.display = 'none';
+        }
+
+        function loadGallery() {
+            const galleryGrid = document.getElementById('gallery-grid');
+            const history = JSON.parse(localStorage.getItem('drawingHistory')) || [];
+
+            // Update Stats
+            document.getElementById('total-drawings').textContent = history.length;
+            if (history.length > 0) {
+                // Calculate favorite difficulty
+                const difficulties = history.map(item => item.difficulty);
+                const modeCount = {};
+                let maxCount = 0;
+                let favMode = '-';
+                for (const mode of difficulties) {
+                    modeCount[mode] = (modeCount[mode] || 0) + 1;
+                    if (modeCount[mode] > maxCount) {
+                        maxCount = modeCount[mode];
+                        favMode = mode.charAt(0).toUpperCase() + mode.slice(1);
+                    }
+                }
+                document.getElementById('favorite-difficulty').textContent = favMode;
+
+                // Render Gallery
+                galleryGrid.innerHTML = '';
+                history.forEach(item => {
+                    const date = new Date(item.date).toLocaleDateString();
+                    const card = document.createElement('div');
+                    card.className = 'art-card';
+                    card.innerHTML = `
+                        <div class="art-card-image">
+                            <img src="${item.image}" alt="Drawing from ${date}">
+                            <div class="art-card-overlay">
+                                <span class="difficulty-tag ${item.difficulty}">${item.difficulty}</span>
+                            </div>
+                        </div>
+                        <div class="art-card-content">
+                            <p class="roast-quote">"${item.feedback}"</p>
+                            <div class="art-card-footer">
+                                <span class="art-date">${date}</span>
+                            </div>
+                        </div>
+                     `;
+                    galleryGrid.appendChild(card);
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

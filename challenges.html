@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Challenges - Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item"><i class="fas fa-home"></i> <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item active"><i class="fas fa-fire"></i>
+                        <span>Challenges</span></a></li>
+                <li><a href="leaderboard.html" class="nav-item"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item"><i class="fas fa-images"></i> <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="profile-container">
+                <header class="profile-header">
+                    <h1>Community Challenges</h1>
+                    <p class="profile-subtitle">Try requests from other artists!</p>
+                    <a href="create_challenge.html" class="primary-btn"
+                        style="display: inline-block; margin-top: 1rem; text-decoration: none;">+ Create New
+                        Challenge</a>
+                </header>
+
+                <div id="challenges-grid" class="gallery-grid">
+                    <!-- Challenges Loaded Here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('challenges-grid');
+            const challenges = JSON.parse(localStorage.getItem('customChallenges')) || [];
+
+            if (challenges.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-pencil-ruler"></i>
+                        <p>No community challenges yet. Be the first!</p>
+                        <a href="create_challenge.html" class="primary-btn small">Create Challenge</a>
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = '';
+                challenges.forEach(challenge => {
+                    const card = document.createElement('div');
+                    card.className = 'art-card';
+                    card.innerHTML = `
+                        <div class="art-card-image" style="background: white;">
+                            <img src="${challenge.image}" alt="${challenge.title}">
+                        </div>
+                        <div class="art-card-content">
+                            <h3>${challenge.title}</h3>
+                            <p style="color: #718096; font-size: 0.9rem;">By ${challenge.author}</p>
+                            <div class="art-card-footer">
+                                <a href="index.html?mode=custom&id=${challenge.id}" class="secondary-btn small" style="width:100%">Play This</a>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            // Dark Mode Check
+            if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+        });
+    </script>
+</body>
+
+</html>

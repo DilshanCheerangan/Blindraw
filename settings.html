@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item"><i class="fas fa-home"></i> <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item"><i class="fas fa-fire"></i> <span>Challenges</span></a>
+                </li>
+                <li><a href="leaderboard.html" class="nav-item"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item"><i class="fas fa-images"></i> <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item active"><i class="fas fa-cog"></i> <span>Settings</span></a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="profile-container">
+                <header class="profile-header">
+                    <h1>Settings</h1>
+                    <p class="profile-subtitle">Customize your experience</p>
+                </header>
+
+                <div class="settings-grid">
+                    <div class="settings-card">
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h3>Theme</h3>
+                                <p>Switch between Light and Dark mode</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="theme-toggle">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <h3>Data Management</h3>
+                                <p>Clear your local drawing history and profile data. This cannot be undone.</p>
+                            </div>
+                            <button id="clear-data-btn" class="secondary-btn danger-btn">Clear All Data</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Theme Logic
+            const themeToggle = document.getElementById('theme-toggle');
+            const isDark = localStorage.getItem('theme') === 'dark';
+
+            if (isDark) {
+                document.body.classList.add('dark-mode');
+                themeToggle.checked = true;
+            }
+
+            themeToggle.addEventListener('change', function () {
+                if (this.checked) {
+                    document.body.classList.add('dark-mode');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+
+            // Clear Data Logic
+            document.getElementById('clear-data-btn').addEventListener('click', function () {
+                if (confirm('Are you sure you want to delete all specific data? This action is irreversible.')) {
+                    localStorage.removeItem('drawingHistory');
+                    localStorage.removeItem('userProfile');
+                    alert('Data cleared!');
+                    location.reload();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

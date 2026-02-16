@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>Blindraw</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item active" data-tooltip="Home"><i class="fas fa-home"></i>
+                        <span>Home</span></a></li>
+                <li><a href="challenges.html" class="nav-item" data-tooltip="Challenges"><i class="fas fa-fire"></i>
+                        <span>Challenges</span></a></li>
+                <li><a href="leaderboard.html" class="nav-item" data-tooltip="Leaderboard"><i class="fas fa-trophy"></i>
+                        <span>Leaderboard</span></a></li>
+                <li><a href="profile.html" class="nav-item" data-tooltip="Gallery"><i class="fas fa-images"></i>
+                        <span>Gallery</span></a></li>
+                <li><a href="settings.html" class="nav-item" data-tooltip="Settings"><i class="fas fa-cog"></i>
+                        <span>Settings</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="landing-container">
+                <!-- Hero Section -->
+                <header class="hero-section">
+                    <h1 class="game-title">🎨 Blindraw</h1>
+                    <p class="game-subtitle">Draw what you see... without seeing what you draw!</p>
+                    <p class="game-description">
+                        Challenge your artistic skills in this unique drawing game. You'll see a reference image,
+                        but your canvas stays invisible until you reveal your masterpiece. How accurately can you draw
+                        blind?
+                    </p>
+                </header>
+
+                <!-- Game Features -->
+                <section class="features-section">
+                    <div class="feature-grid">
+                        <div class="feature-card">
+                            <div class="feature-icon">👁️‍🗨️</div>
+                            <h3>Invisible Drawing</h3>
+                            <p>Your canvas stays hidden while you draw - trust your instincts!</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🤖</div>
+                            <h3>AI Matching</h3>
+                            <p>Get scored on how well your drawing matches the reference image</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">⏱️</div>
+                            <h3>Time Challenge</h3>
+                            <p>Race against the clock to complete your invisible masterpiece</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Daily Challenge Section -->
+                <section class="daily-challenge-section" style="margin-bottom: 2rem;">
+                    <div class="feature-card"
+                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 2rem;">
+                        <div>
+                            <div
+                                style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; margin-bottom: 0.5rem;">
+                                📅 Daily Challenge</div>
+                            <h2 style="margin: 0; font-size: 1.8rem;">"Floating Castle"</h2>
+                            <p style="margin: 0.5rem 0 1.5rem 0; opacity: 0.9;">Join 142 artists drawing today's theme!
+                            </p>
+                            <button onclick="startDailyChallenge()" class="secondary-btn"
+                                style="background: white; color: #667eea; border: none;">Play Daily Challenge</button>
+                        </div>
+                        <div style="font-size: 4rem; opacity: 0.8;">🏰</div>
+                    </div>
+                </section>
+
+                <!-- Special Modes -->
+                <section class="special-modes-section" style="margin-bottom: 2rem;">
+                    <h2 style="margin-bottom: 1rem;">Special Modes</h2>
+                    <div class="difficulty-grid">
+                        <!-- Co-op Mode -->
+                        <div class="difficulty-card" onclick="location.href='draw.html?mode=coop'"
+                            style="border-left: 5px solid #ed64a6;">
+                            <div class="difficulty-header">
+                                <div class="difficulty-icon">🤝</div>
+                                <h3>Co-op Mode</h3>
+                            </div>
+                            <div class="difficulty-details">
+                                <p>Exquisite Corpse style! Player 1 draws top, Player 2 draws bottom.</p>
+                            </div>
+                        </div>
+                        <!-- X-Ray Mode -->
+                        <div class="difficulty-card" onclick="location.href='draw.html?mode=xray'"
+                            style="border-left: 5px solid #000;">
+                            <div class="difficulty-header">
+                                <div class="difficulty-icon">💀</div>
+                                <h3>X-Ray Mode</h3>
+                            </div>
+                            <div class="difficulty-details">
+                                <p>Draw on a black canvas with white ink. Reveal a negative masterpiece!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Difficulty Selection -->
+                <section class="difficulty-section">
+                    <h2>Choose Your Challenge</h2>
+                    <div class="difficulty-grid">
+
+                        <div class="difficulty-card easy" onclick="startGame('easy')">
+                            <div class="difficulty-header">
+                                <div class="difficulty-icon">🌱</div>
+                                <h3>Easy</h3>
+                            </div>
+                            <div class="difficulty-details">
+                                <div class="time-limit">⏰ 60 seconds</div>
+                                <div class="difficulty-desc">Simple shapes and objects</div>
+                                <div class="score-range">Match Score: 50-100%</div>
+                            </div>
+                            <button class="start-btn">Start Easy</button>
+                        </div>
+
+                        <div class="difficulty-card medium" onclick="startGame('medium')">
+                            <div class="difficulty-header">
+                                <div class="difficulty-icon">🔥</div>
+                                <h3>Medium</h3>
+                            </div>
+                            <div class="difficulty-details">
+                                <div class="time-limit">⏰ 45 seconds</div>
+                                <div class="difficulty-desc">Detailed drawings</div>
+                                <div class="score-range">Match Score: 30-90%</div>
+                            </div>
+                            <button class="start-btn">Start Medium</button>
+                        </div>
+
+                        <div class="difficulty-card hard" onclick="startGame('hard')">
+                            <div class="difficulty-header">
+                                <div class="difficulty-icon">💀</div>
+                                <h3>Hard</h3>
+                            </div>
+                            <div class="difficulty-details">
+                                <div class="time-limit">⏰ 30 seconds</div>
+                                <div class="difficulty-desc">Complex illustrations</div>
+                                <div class="score-range">Match Score: 10-80%</div>
+                            </div>
+                            <button class="start-btn">Start Hard</button>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- How to Play -->
+                <section class="instructions-section">
+                    <h2>How to Play</h2>
+                    <div class="instructions-grid">
+                        <div class="instruction-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h4>Choose Difficulty</h4>
+                                <p>Select your challenge level based on time limit and complexity</p>
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h4>Study the Image</h4>
+                                <p>Look at the reference image and memorize the details</p>
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h4>Draw Blind</h4>
+                                <p>Draw on the invisible canvas - you won't see your strokes!</p>
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h4>Reveal & Score</h4>
+                                <p>See your artwork and get an AI-powered accuracy score</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Footer -->
+                <footer class="game-footer">
+                    <p>Ready to test your invisible drawing skills? Pick a difficulty and start creating!</p>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript for difficulty selection -->
+    <script>
+        function startGame(difficulty) {
+            // Add click animation
+            const cards = document.querySelectorAll('.difficulty-card');
+            cards.forEach(card => card.style.transform = 'scale(0.95)');
+
+            // Navigate to game after brief delay
+            setTimeout(() => {
+                window.location.href = `draw.html?level=${difficulty}`;
+            }, 150);
+        }
+
+        // Add hover sound effect (optional)
+        document.querySelectorAll('.difficulty-card').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-5px) scale(1.02)';
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+
+        // Add loading animation
+        window.addEventListener('load', () => {
+            document.querySelector('.landing-container').style.opacity = '1';
+            document.querySelector('.landing-container').style.transform = 'translateY(0)';
+        });
+
+        // Prevent right-click context menu for cleaner experience
+        document.addEventListener('contextmenu', e => e.preventDefault());
+    </script>
+</body>
+
+</html>

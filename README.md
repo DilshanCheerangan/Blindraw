@@ -1,5 +1,7 @@
 # 🖍️ Blindraw
 
+🚀 **Play Now:** [https://blindraw.vercel.app/](https://blindraw.vercel.app/)
+
 **Blindraw** is a wildly fun, interactive web-based drawing game that challenges you to sketch under time pressure and watch as an AI tries to guess your doodles! Wrapped in a vibrant, comic-book style Neo-Brutalist design, it's designed to bring out your inner artist—even if you're drawing blind.
 
 ---

@@ -13,11 +13,11 @@ const WRIST = 0;
 const INDEX_TIP = 8;
 const INDEX_PIP = 6;
 const MIDDLE_TIP = 12;
-const MIDDLE_PIP = 9;
+const MIDDLE_PIP = 10;
 const RING_TIP = 16;
-const RING_PIP = 13;
+const RING_PIP = 14;
 const PINKY_TIP = 20;
-const PINKY_PIP = 17;
+const PINKY_PIP = 18;
 
 // State
 let handLandmarker = null;
@@ -31,6 +31,7 @@ let debugCtx = null;
 let stream = null;
 let lastVideoTime = -1;
 let isPointing = false;
+let isErasing = false;
 let isDrawing = false;
 let currentColor = '#000000';
 let currentBrushSize = 8;
@@ -39,7 +40,9 @@ let strokeHistory = [];  // Array of completed strokes, each stroke = [{type,x,y
 let currentStroke = [];
 let lastPoint = null;
 let smoothPoint = null;
-const SMOOTH_FACTOR = 0.35;
+const SMOOTH_FACTOR = 0.2; // Lower is smoother
+const BRUSH_OPACITY = 0.7; // For blending effect
+const BRUSH_BLUR = 2; // For softer edges
 let animationId = null;
 let handLandmarkerInitialized = false;
 let airTapHoldStart = null;
@@ -52,6 +55,12 @@ const AIR_TAP_COOLDOWN_MS = 800;
 
 // Debug: set to false to hide hand skeleton overlay when done testing
 const SHOW_HAND_DEBUG = true;
+
+// Edge Tolerance State
+let lastKnownTip = null;
+let lastKnownGesture = 'none';
+let outOfFrameRecoveryFrames = 0;
+const MAX_RECOVERY_FRAMES = 15;
 
 // DOM refs
 let loadingEl, errorEl, mainEl, cursorEl, gestureHintEl;
@@ -162,8 +171,11 @@ function initCanvases() {
     outlineCtx = outlineCanvas.getContext('2d');
     drawCtx = drawCanvas.getContext('2d');
     if (debugCanvas) debugCtx = debugCanvas.getContext('2d');
+
+    // Set up oil painting style brush
     drawCtx.lineCap = 'round';
     drawCtx.lineJoin = 'round';
+    drawCtx.globalAlpha = BRUSH_OPACITY;
 
     drawOutlineSketch();
 }
@@ -221,31 +233,51 @@ function isIndexPointingGesture(landmarks) {
     const wrist = landmarks[WRIST];
     const indexTip = landmarks[INDEX_TIP];
     const indexPip = landmarks[INDEX_PIP];
-    const middleTip = landmarks[MIDDLE_TIP];
-    const middlePip = landmarks[MIDDLE_PIP];
-    const ringTip = landmarks[RING_TIP];
-    const ringPip = landmarks[RING_PIP];
-    const pinkyTip = landmarks[PINKY_TIP];
-    const pinkyPip = landmarks[PINKY_PIP];
 
     const dIndex = dist(wrist, indexTip);
-    const dMiddle = dist(wrist, middleTip);
-    const dRing = dist(wrist, ringTip);
-    const dPinky = dist(wrist, pinkyTip);
+    const dMiddle = dist(wrist, landmarks[MIDDLE_TIP]);
+    const dRing = dist(wrist, landmarks[RING_TIP]);
+    const dPinky = dist(wrist, landmarks[PINKY_TIP]);
 
     const maxOther = Math.max(dMiddle, dRing, dPinky);
 
-    // Index must be clearly extended and much farther than other fingertips
-    const indexClearlyFarthest = dIndex > maxOther * 1.4;
-    const indexExtended = dIndex > 0.22 && dIndex > dist(wrist, indexPip) * 1.2;
+    // Index must be clearly extended and farther than other fingertips
+    const indexClearlyFarthest = dIndex > maxOther * 1.25;
+    const indexExtended = dIndex > 0.2 && dIndex > dist(wrist, indexPip) * 1.2;
 
-    // Other fingers must be tightly curled (closed fist) - tips very close to PIP
-    const fingerTightlyClosed = (tip, pip) => dist(tip, pip) < 0.05;
-    const othersCurled = fingerTightlyClosed(middleTip, middlePip) &&
-        fingerTightlyClosed(ringTip, ringPip) &&
-        fingerTightlyClosed(pinkyTip, pinkyPip);
+    // A finger is curled if its tip is closer to the wrist than its PIP joint (with a small margin)
+    // This works correctly whether loosely curled or tightly closed.
+    const isCurled = (tipIdx, pipIdx) => dist(wrist, landmarks[tipIdx]) < dist(wrist, landmarks[pipIdx]) * 1.15;
+
+    const othersCurled = isCurled(MIDDLE_TIP, MIDDLE_PIP) &&
+        isCurled(RING_TIP, RING_PIP) &&
+        isCurled(PINKY_TIP, PINKY_PIP);
 
     return indexExtended && indexClearlyFarthest && othersCurled;
+}
+
+// 2 Fingers extended (Index, Middle), ring and pinky curled
+function isEraserGesture(landmarks) {
+    if (!landmarks || landmarks.length < 21) return false;
+
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const wrist = landmarks[WRIST];
+
+    // Check if fingers are extended (tip further from wrist than PIP)
+    const isExtended = (tipIdx, pipIdx) => dist(wrist, landmarks[tipIdx]) > dist(wrist, landmarks[pipIdx]) * 1.15;
+
+    // Check if finger is curled (tip closer to wrist than PIP)
+    const isCurled = (tipIdx, pipIdx) => dist(wrist, landmarks[tipIdx]) < dist(wrist, landmarks[pipIdx]) * 1.15;
+
+    const indexExtended = isExtended(INDEX_TIP, INDEX_PIP);
+    const middleExtended = isExtended(MIDDLE_TIP, MIDDLE_PIP);
+    const ringCurled = isCurled(RING_TIP, RING_PIP);
+    const pinkyCurled = isCurled(PINKY_TIP, PINKY_PIP);
+
+    // Check if extended fingers are close to each other (grouped together)
+    const fingersGrouped = dist(landmarks[INDEX_TIP], landmarks[MIDDLE_TIP]) < 0.15;
+
+    return indexExtended && middleExtended && ringCurled && pinkyCurled && fingersGrouped;
 }
 
 function drawHandDebug(landmarks, isPointing) {
@@ -298,26 +330,83 @@ function detectAndDraw() {
 
     const result = handLandmarker.detectForVideo(video, now);
 
+    let activeLandmarks = null;
+    let pointingRaw = false;
+    let erasingRaw = false;
+
     if (result.landmarks && result.landmarks.length > 0) {
-        const landmarks = result.landmarks[0];
-        const pointingRaw = isIndexPointingGesture(landmarks);
-        if (pointingRaw) {
+        activeLandmarks = result.landmarks[0];
+        pointingRaw = isIndexPointingGesture(activeLandmarks);
+        erasingRaw = isEraserGesture(activeLandmarks);
+
+        // Save state for edge recovery
+        if (activeLandmarks[INDEX_TIP] || activeLandmarks[MIDDLE_TIP]) {
+            lastKnownTip = isErasing ? activeLandmarks[MIDDLE_TIP] : activeLandmarks[INDEX_TIP];
+            lastKnownGesture = erasingRaw ? 'erase' : (pointingRaw ? 'draw' : 'none');
+            outOfFrameRecoveryFrames = 0;
+        }
+    } else {
+        // Hand tracking lost. Apply edge tolerance if we were near the bottom edge.
+        if (lastKnownTip && lastKnownTip.y > 0.75 && lastKnownGesture !== 'none' && outOfFrameRecoveryFrames < MAX_RECOVERY_FRAMES) {
+            outOfFrameRecoveryFrames++;
+            // Artificially maintain the last known tracking state, but push it slightly further down to simulate continuing motion off-screen.
+            const extrapolatedY = lastKnownTip.y + (0.01 * outOfFrameRecoveryFrames);
+            lastKnownTip = { x: lastKnownTip.x, y: extrapolatedY, z: lastKnownTip.z };
+
+            pointingRaw = (lastKnownGesture === 'draw');
+            erasingRaw = (lastKnownGesture === 'erase');
+            // Mock landmarks enough just to keep the tracking Tip alive for coordinate logic below
+            activeLandmarks = [];
+            activeLandmarks[INDEX_TIP] = lastKnownTip;
+            activeLandmarks[MIDDLE_TIP] = lastKnownTip;
+        } else {
+            // Truly lost tracking
+            lastKnownTip = null;
+            lastKnownGesture = 'none';
+            outOfFrameRecoveryFrames = 0;
+            pointingSmoothCount = 0;
+            if (isPointing) {
+                isPointing = false;
+                isDrawing = false;
+                currentStroke.push({ type: 'end' });
+                drawnStrokes.push({ type: 'end' });
+                if (currentStroke.length > 2) strokeHistory.push([...currentStroke]);
+            }
+        }
+    }
+
+    if (activeLandmarks) {
+        // Prefer erasing if both seem somewhat true
+        if (erasingRaw) {
             pointingSmoothCount = Math.min(POINTING_STOP_FRAMES, pointingSmoothCount + 1);
+            isErasing = true;
+        } else if (pointingRaw) {
+            pointingSmoothCount = Math.min(POINTING_STOP_FRAMES, pointingSmoothCount + 1);
+            isErasing = false;
         } else {
             pointingSmoothCount = Math.max(0, pointingSmoothCount - 1);
+            isErasing = false;
         }
+
         const pointing = pointingSmoothCount >= POINTING_START_FRAMES;
 
-        if (SHOW_HAND_DEBUG && debugCtx) {
-            drawHandDebug(landmarks, pointing);
+        if (SHOW_HAND_DEBUG && debugCtx && result.landmarks && result.landmarks.length > 0) {
+            drawHandDebug(activeLandmarks, pointing);
         } else if (debugCtx) {
             debugCtx.clearRect(0, 0, debugCanvas.width, debugCanvas.height);
         }
 
-        const indexTip = landmarks[INDEX_TIP];
-        const mirroredX = 1 - indexTip.x;
-        const canvasX = indexTip.x * drawCanvas.width;
-        const canvasY = indexTip.y * drawCanvas.height;
+        // Determine tracking point based on mode
+        const trackingTip = activeLandmarks[isErasing ? MIDDLE_TIP : INDEX_TIP];
+        const mirroredX = 1 - trackingTip.x;
+        const canvasX = trackingTip.x * drawCanvas.width;
+
+        // Edge extension: Allow the user to "draw" further down than the strict canvas height if they go off-screen
+        let boundedY = trackingTip.y;
+        if (boundedY > 1) {
+            boundedY = 1; // Clamp it at the visual bottom of the canvas so the line hits the very edge
+        }
+        const canvasY = boundedY * drawCanvas.height;
 
         const rect = drawCanvas.getBoundingClientRect();
         const scale = Math.min(rect.width / drawCanvas.width, rect.height / drawCanvas.height);
@@ -327,7 +416,7 @@ function detectAndDraw() {
         const contentTop = rect.top + (rect.height - contentH) / 2;
 
         const screenX = contentLeft + mirroredX * contentW;
-        const screenY = contentTop + indexTip.y * contentH;
+        const screenY = contentTop + trackingTip.y * contentH;
 
         cursorEl.style.left = screenX + 'px';
         cursorEl.style.top = screenY + 'px';
@@ -343,6 +432,7 @@ function detectAndDraw() {
             );
 
             if (isOverTools) {
+                // ... (Toolbar interaction remains the same)
                 const now = Date.now();
                 if (now < airTapCooldownUntil) {
                     airTapHoldStart = null;
@@ -355,50 +445,107 @@ function detectAndDraw() {
                     }
                 }
                 cursorEl.classList.remove('drawing');
+                // Eraser class check
+                cursorEl.classList.remove('erasing');
+
                 if (isPointing) {
                     isPointing = false;
                     isDrawing = false;
                     currentStroke.push({ type: 'end' });
                     drawnStrokes.push({ type: 'end' });
-                    strokeHistory.push([...currentStroke]);
+                    if (currentStroke.length > 2) strokeHistory.push([...currentStroke]);
                 }
             } else {
                 airTapHoldStart = null;
-                cursorEl.classList.add('drawing');
+
+                // Transition handler: If switching between erasing and drawing, force a new stroke
+                if (isPointing && (
+                    (isErasing && cursorEl.classList.contains('drawing')) ||
+                    (!isErasing && cursorEl.classList.contains('erasing'))
+                )) {
+                    isPointing = false;
+                    isDrawing = false;
+                    currentStroke.push({ type: 'end' });
+                    drawnStrokes.push({ type: 'end' });
+                    if (currentStroke.length > 2) strokeHistory.push([...currentStroke]);
+                }
+
+                if (isErasing) {
+                    cursorEl.classList.remove('drawing');
+                    cursorEl.classList.add('erasing');
+                    cursorEl.innerHTML = '<i class="fas fa-eraser"></i>';
+                } else {
+                    cursorEl.classList.add('drawing');
+                    cursorEl.classList.remove('erasing');
+                    cursorEl.innerHTML = '<i class="fas fa-pen"></i>';
+                }
                 gestureHintEl.classList.add('hidden');
 
                 if (!isPointing) {
-                isPointing = true;
-                isDrawing = true;
-                smoothPoint = { x: canvasX, y: canvasY };
-                lastPoint = { x: canvasX, y: canvasY };
-                currentStroke = [{ type: 'start', x: canvasX, y: canvasY, color: currentColor, size: currentBrushSize }];
-                drawnStrokes.push(currentStroke[0]);
-                drawCtx.beginPath();
-                drawCtx.moveTo(canvasX, canvasY);
-            } else {
-                smoothPoint.x += (canvasX - smoothPoint.x) * SMOOTH_FACTOR;
-                smoothPoint.y += (canvasY - smoothPoint.y) * SMOOTH_FACTOR;
-                const ctrlX = (lastPoint.x + smoothPoint.x) / 2;
-                const ctrlY = (lastPoint.y + smoothPoint.y) / 2;
-                drawCtx.lineWidth = currentBrushSize;
-                drawCtx.strokeStyle = currentColor;
-                drawCtx.quadraticCurveTo(ctrlX, ctrlY, smoothPoint.x, smoothPoint.y);
-                drawCtx.stroke();
-                currentStroke.push({ type: 'draw', x: smoothPoint.x, y: smoothPoint.y, color: currentColor, size: currentBrushSize });
-                drawnStrokes.push(currentStroke[currentStroke.length - 1]);
-                lastPoint = { x: smoothPoint.x, y: smoothPoint.y };
-            }
+                    // Start new stroke
+                    isPointing = true;
+                    isDrawing = true;
+                    smoothPoint = { x: canvasX, y: canvasY };
+                    lastPoint = { x: canvasX, y: canvasY };
+
+                    const strokeType = isErasing ? 'erase' : 'draw';
+                    currentStroke = [{ type: 'start', mode: strokeType, x: canvasX, y: canvasY, color: currentColor, size: currentBrushSize }];
+                    drawnStrokes.push(currentStroke[0]);
+                    drawCtx.beginPath();
+                    drawCtx.moveTo(canvasX, canvasY);
+                } else {
+                    // Continue stroke
+                    smoothPoint.x += (canvasX - smoothPoint.x) * SMOOTH_FACTOR;
+                    smoothPoint.y += (canvasY - smoothPoint.y) * SMOOTH_FACTOR;
+                    const ctrlX = (lastPoint.x + smoothPoint.x) / 2;
+                    const ctrlY = (lastPoint.y + smoothPoint.y) / 2;
+
+                    if (isErasing) {
+                        drawCtx.globalCompositeOperation = 'destination-out';
+                        drawCtx.lineWidth = Math.max(currentBrushSize * 2, 40); // Make eraser large
+                        drawCtx.strokeStyle = 'rgba(0,0,0,1)';
+                        drawCtx.shadowColor = 'transparent';
+                        drawCtx.shadowBlur = 0;
+                        drawCtx.globalAlpha = 1.0;
+                    } else {
+                        drawCtx.globalCompositeOperation = 'source-over';
+                        drawCtx.lineWidth = currentBrushSize;
+                        drawCtx.strokeStyle = currentColor;
+                        drawCtx.shadowColor = currentColor;
+                        drawCtx.shadowBlur = BRUSH_BLUR;
+                        drawCtx.globalAlpha = BRUSH_OPACITY;
+                    }
+
+                    drawCtx.quadraticCurveTo(ctrlX, ctrlY, smoothPoint.x, smoothPoint.y);
+                    drawCtx.stroke();
+
+                    const strokeData = {
+                        type: 'draw',
+                        mode: isErasing ? 'erase' : 'draw',
+                        x: smoothPoint.x,
+                        y: smoothPoint.y,
+                        color: currentColor,
+                        size: isErasing ? Math.max(currentBrushSize * 2, 40) : currentBrushSize
+                    };
+                    currentStroke.push(strokeData);
+                    drawnStrokes.push(strokeData);
+                    lastPoint = { x: smoothPoint.x, y: smoothPoint.y };
+
+                    // Reset blending mode just in case
+                    drawCtx.globalCompositeOperation = 'source-over';
+                }
             }
         } else {
             airTapHoldStart = null;
             cursorEl.classList.remove('drawing');
+            cursorEl.classList.remove('erasing');
+
             if (isPointing) {
                 isPointing = false;
                 isDrawing = false;
                 currentStroke.push({ type: 'end' });
                 drawnStrokes.push({ type: 'end' });
-                strokeHistory.push([...currentStroke]);
+                if (currentStroke.length > 2) strokeHistory.push([...currentStroke]);
             }
         }
     } else {
@@ -411,7 +558,7 @@ function detectAndDraw() {
             isDrawing = false;
             currentStroke.push({ type: 'end' });
             drawnStrokes.push({ type: 'end' });
-            strokeHistory.push([...currentStroke]);
+            if (currentStroke.length > 2) strokeHistory.push([...currentStroke]);
         }
     }
 
@@ -444,7 +591,8 @@ function setupEventListeners() {
 
     document.getElementById('air-draw-clear').addEventListener('click', clearCanvas);
     document.getElementById('air-draw-undo').addEventListener('click', undoLastStroke);
-    document.getElementById('air-draw-save').addEventListener('click', saveDrawing);
+    document.getElementById('air-draw-save-gallery').addEventListener('click', saveToGallery);
+    document.getElementById('air-draw-snapshot').addEventListener('click', takeSnapshot);
     document.getElementById('air-draw-retry').addEventListener('click', () => location.reload());
 
     cursorEl.style.color = currentColor;
@@ -466,8 +614,11 @@ function redrawFromHistory() {
     drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
     drawnStrokes = strokeHistory.flatMap(s => s);
 
+    // Restore oil painting style
     drawCtx.lineCap = 'round';
     drawCtx.lineJoin = 'round';
+    drawCtx.globalAlpha = BRUSH_OPACITY;
+
     let prev = null;
     drawnStrokes.forEach(s => {
         if (s.type === 'start') {
@@ -475,24 +626,71 @@ function redrawFromHistory() {
             drawCtx.beginPath();
             drawCtx.moveTo(s.x, s.y);
         } else if (s.type === 'draw') {
-            drawCtx.lineWidth = s.size;
-            drawCtx.strokeStyle = s.color;
+            if (s.mode === 'erase') {
+                drawCtx.globalCompositeOperation = 'destination-out';
+                drawCtx.lineWidth = s.size;
+                drawCtx.strokeStyle = 'rgba(0,0,0,1)';
+                drawCtx.shadowColor = 'transparent';
+                drawCtx.shadowBlur = 0;
+                drawCtx.globalAlpha = 1.0;
+            } else {
+                drawCtx.globalCompositeOperation = 'source-over';
+                drawCtx.lineWidth = s.size;
+                drawCtx.strokeStyle = s.color;
+                drawCtx.shadowColor = s.color;
+                drawCtx.shadowBlur = BRUSH_BLUR;
+                drawCtx.globalAlpha = BRUSH_OPACITY;
+            }
+
             const ctrlX = (prev.x + s.x) / 2;
             const ctrlY = (prev.y + s.y) / 2;
             drawCtx.quadraticCurveTo(ctrlX, ctrlY, s.x, s.y);
             drawCtx.stroke();
             prev = { x: s.x, y: s.y };
+
+            drawCtx.globalCompositeOperation = 'source-over';
         } else if (s.type === 'end') {
             prev = null;
         }
     });
 }
 
-function saveDrawing() {
+function takeSnapshot() {
+    if (!video.videoWidth) return;
+
+    // Create an offscreen composite canvas
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = video.videoWidth;
+    offCanvas.height = video.videoHeight;
+    const ctx = offCanvas.getContext('2d');
+
+    // Mimic the CSS transform: scaleX(-1) so it saves identical to what the user sees
+    ctx.translate(offCanvas.width, 0);
+    ctx.scale(-1, 1);
+
+    // Draw components back to front
+    ctx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+    ctx.drawImage(outlineCanvas, 0, 0, offCanvas.width, offCanvas.height);
+    ctx.drawImage(drawCanvas, 0, 0, offCanvas.width, offCanvas.height);
+
+    // Download the composite image
     const link = document.createElement('a');
-    link.download = 'air-draw-' + Date.now() + '.png';
-    link.href = drawCanvas.toDataURL('image/png');
+    link.download = 'air-draw-snapshot-' + Date.now() + '.png';
+    link.href = offCanvas.toDataURL('image/png');
     link.click();
+}
+
+function saveToGallery() {
+    const dataUrl = drawCanvas.toDataURL('image/png');
+    const existing = JSON.parse(localStorage.getItem('blindraw_gallery')) || [];
+    existing.push({
+        id: Date.now(),
+        src: dataUrl,
+        date: new Date().toISOString(),
+        gameType: 'Air Draw'
+    });
+    localStorage.setItem('blindraw_gallery', JSON.stringify(existing));
+    alert('Successfully saved to your in-app Gallery!');
 }
 
 if (document.readyState === 'loading') {

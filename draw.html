@@ -11,21 +11,15 @@
 
 <body>
     <div class="app-layout">
+        <!-- Floating Pill Navigation -->
         <nav class="sidebar">
-            <div class="sidebar-header">
-                <h2>Blindraw</h2>
-            </div>
             <ul class="nav-links">
-                <li><a href="index.html" class="nav-item" data-tooltip="Home"><i class="fas fa-home"></i>
-                        <span>Home</span></a></li>
-                <li><a href="challenges.html" class="nav-item" data-tooltip="Challenges"><i class="fas fa-fire"></i>
-                        <span>Challenges</span></a></li>
-                <li><a href="leaderboard.html" class="nav-item" data-tooltip="Leaderboard"><i class="fas fa-trophy"></i>
-                        <span>Leaderboard</span></a></li>
-                <li><a href="profile.html" class="nav-item" data-tooltip="Gallery"><i class="fas fa-images"></i>
-                        <span>Gallery</span></a></li>
-                <li><a href="settings.html" class="nav-item" data-tooltip="Settings"><i class="fas fa-cog"></i>
-                        <span>Settings</span></a></li>
+                <li><a href="index.html" class="nav-item" title="Home"><i class="fas fa-home"></i></a></li>
+                <li><a href="challenges.html" class="nav-item" title="Challenges"><i class="fas fa-fire"></i></a></li>
+                <li><a href="leaderboard.html" class="nav-item" title="Leaderboard"><i class="fas fa-trophy"></i></a>
+                </li>
+                <li><a href="profile.html" class="nav-item" title="Gallery"><i class="fas fa-images"></i></a></li>
+                <li><a href="settings.html" class="nav-item" title="Settings"><i class="fas fa-cog"></i></a></li>
             </ul>
         </nav>
 
@@ -113,36 +107,15 @@
                     <button id="restart-btn" class="secondary-btn">Restart Game</button>
                 </div>
 
-                <!-- Fake AI Loading Screen -->
-                <div id="ai-loading" class="ai-loading hidden">
-                    <div class="ai-loading-content">
-                        <div class="spinner"></div>
-                        <h2>AI Analysis in Progress...</h2>
-                        <p>Please wait while our highly sophisticated model attempts to comprehend your masterpiece.</p>
-                    </div>
-                </div>
 
-                <!-- Match Result (Hidden by default) -->
-                <div id="match-result" class="match-result hidden">
-                    <div class="result-content">
-                        <h2>AI Analysis Complete!</h2>
-                        <div class="match-message">
-                            <p id="match-feedback">Analyzing your artwork...</p>
-                        </div>
-                    </div>
-                </div>
 
             </div>
         </main>
     </div>
 
-    <!-- Audio Elements -->
-    <audio id="bg-music" loop>
-        <source src="assets/audio/bg-music.mp3" type="audio/mpeg">
-    </audio>
-    <audio id="ding-sound">
-        <source src="assets/audio/ding.mp3" type="audio/mpeg">
-    </audio>
+    <!-- Audio Elements Removed -->
+
+    <script src="script.js"></script>
 
     <script src="script.js"></script>
 </body>

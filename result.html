@@ -11,21 +11,15 @@
 
 <body class="result-page">
     <div class="app-layout">
+        <!-- Floating Pill Navigation -->
         <nav class="sidebar">
-            <div class="sidebar-header">
-                <h2>Blindraw</h2>
-            </div>
             <ul class="nav-links">
-                <li><a href="index.html" class="nav-item" data-tooltip="Home"><i class="fas fa-home"></i>
-                        <span>Home</span></a></li>
-                <li><a href="challenges.html" class="nav-item" data-tooltip="Challenges"><i class="fas fa-fire"></i>
-                        <span>Challenges</span></a></li>
-                <li><a href="leaderboard.html" class="nav-item" data-tooltip="Leaderboard"><i class="fas fa-trophy"></i>
-                        <span>Leaderboard</span></a></li>
-                <li><a href="profile.html" class="nav-item" data-tooltip="Gallery"><i class="fas fa-images"></i>
-                        <span>Gallery</span></a></li>
-                <li><a href="settings.html" class="nav-item" data-tooltip="Settings"><i class="fas fa-cog"></i>
-                        <span>Settings</span></a></li>
+                <li><a href="index.html" class="nav-item" title="Home"><i class="fas fa-home"></i></a></li>
+                <li><a href="challenges.html" class="nav-item" title="Challenges"><i class="fas fa-fire"></i></a></li>
+                <li><a href="leaderboard.html" class="nav-item" title="Leaderboard"><i class="fas fa-trophy"></i></a>
+                </li>
+                <li><a href="profile.html" class="nav-item" title="Gallery"><i class="fas fa-images"></i></a></li>
+                <li><a href="settings.html" class="nav-item" title="Settings"><i class="fas fa-cog"></i></a></li>
             </ul>
         </nav>
 
@@ -36,74 +30,115 @@
                     <!-- The result page header does not need a timer or score -->
                 </header>
 
-                <main class="result-main">
-                    <div class="drawing-section">
+                <div class="art-workspace result-comparison"
+                    style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                    <div class="reference-section">
+                        <h3>The Reference</h3>
+                        <div class="image-container">
+                            <img id="reference-image" src="" alt="Reference image" />
+                        </div>
+                    </div>
+                    <div class="drawing-section" style="background: none; box-shadow: none; border: none; padding: 0;">
                         <h3>Your Masterpiece</h3>
-                        <div class="canvas-container">
-                            <img id="drawn-image" src="" alt="Your finished drawing" />
+                        <div class="canvas-container" style="border: 3px solid #cbd5e0; padding: 0;">
+                            <img id="drawn-image" src="" alt="Your finished drawing" style="border-radius: 1rem;" />
                         </div>
                     </div>
+                </div>
 
-                    <!-- Match Result -->
-                    <div id="match-result" class="match-result">
-                        <div class="result-content">
-                            <h2 style="color:white; margin-bottom:0.5rem">Match Score: <span id="match-score">92%</span>
-                            </h2>
-                            <!-- Replay Button -->
-                            <button onclick="playReplay()" class="secondary-btn small"
-                                style="margin-bottom: 1rem; background: rgba(255,255,255,0.2); color: white; border: 1px solid white;">
-                                <i class="fas fa-play"></i> Watch Replay
-                            </button>
-                            <p class="match-message" id="match-message">"Impressive! You have the eyes of a hawk."</p>
-                        </div>
+                <!-- Submission Flow -->
+                <div id="submission-area" class="submission-area"
+                    style="background: white; border-radius: 1.5rem; padding: 2rem; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 2rem;">
+                    <h2 style="margin-bottom: 1rem;">Ready to Compete?</h2>
+                    <p style="margin-bottom: 1.5rem; color: #4a5568;">Submit your art to the global gallery for
+                        community voting!</p>
+                    <input type="text" id="username-input" class="submission-input" placeholder="Enter your artist name"
+                        maxlength="15"
+                        style="padding: 1rem; border-radius: 1rem; border: 2px solid #e2e8f0; width: 100%; max-width: 300px; font-size: 1.1rem; margin-bottom: 1.5rem;">
+
+                    <div class="game-controls" style="margin-bottom: 0;">
+                        <button id="submit-btn" class="primary-btn">Submit to Gallery</button>
+                        <button onclick="playReplay()" class="secondary-btn"><i class="fas fa-play"></i> Watch
+                            Replay</button>
                     </div>
+                </div>
 
-                    <!-- Submission UI Container (will be injected by JS) -->
-                    <!-- or rather, ShowSubmissionUI creates a modal. -->
-
-                    <div class="game-controls">
-                        <button id="reveal-btn" class="primary-btn" style="display:none">Reveal</button>
-                        <!-- Hidden on result page -->
-                        <a href="index.html" class="secondary-btn">Back to Home</a>
-                        <a href="leaderboard.html" class="primary-btn">Leaderboard</a>
-                    </div>
-                </main>
+                <!-- Submission UI Container (will be injected by JS) -->
+                <!-- or rather, ShowSubmissionUI creates a modal. -->
 
                 <div class="game-controls">
-                    <button id="restart-btn" class="secondary-btn">Restart Game</button>
+                    <button id="reveal-btn" class="primary-btn" style="display:none">Reveal</button>
+                    <!-- Hidden on result page -->
+                    <a href="index.html" class="secondary-btn">Back to Home</a>
+                    <a href="leaderboard.html" class="primary-btn">Leaderboard</a>
                 </div>
-            </div>
         </main>
+
+        <div class="game-controls">
+            <button id="restart-btn" class="secondary-btn">Restart Game</button>
+        </div>
+    </div>
+    </main>
     </div>
 
-    <!-- This script will retrieve and display the feedback and image from local storage -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const feedbackElement = document.getElementById('match-feedback');
             const drawnImageElement = document.getElementById('drawn-image');
-            const storedFeedback = localStorage.getItem('aiFeedback');
+            const referenceImageElement = document.getElementById('reference-image');
             const storedImage = localStorage.getItem('drawnImage');
-
-            if (storedFeedback) {
-                feedbackElement.textContent = storedFeedback;
-            } else {
-                feedbackElement.textContent = "AI analysis failed. Please try again.";
-            }
+            const storedRef = localStorage.getItem('lastPromptImage');
 
             if (storedImage) {
                 drawnImageElement.src = storedImage;
-            } else {
-                drawnImageElement.alt = "Drawn image not found.";
             }
 
+            if (storedRef) {
+                referenceImageElement.src = storedRef;
+            }
+
+            // Handle submission logic on the results page directly now
+            document.getElementById('submit-btn').addEventListener('click', () => {
+                const username = document.getElementById('username-input').value.trim();
+                if (!username) {
+                    alert("Please enter a name to compete!");
+                    return;
+                }
+
+                // Retrieve global difficulty state if possible, otherwise default
+                const diff = localStorage.getItem('lastGameDifficulty') || 'medium';
+
+                saveAndSubmitResultPage(username, storedImage, diff);
+            });
+
             document.getElementById('restart-btn').addEventListener('click', function () {
-                localStorage.removeItem('aiFeedback');
-                // localStorage.removeItem('drawnImage'); // Optional: keep it or remove it. 
-                // Removed clearing to avoid issues if we want to revisit. 
-                // Actually script.js clears on new start anyway.
                 window.location.href = 'index.html';
             });
         });
+
+        function saveAndSubmitResultPage(username, drawnImage, difficulty) {
+            const timestamp = new Date().toISOString();
+
+            // 1. Add to Global Leaderboard (Simulation)
+            const newEntry = {
+                id: Date.now(),
+                username: username,
+                image: drawnImage,
+                likes: 0,
+                difficulty: difficulty,
+                timestamp: timestamp
+            };
+
+            const leaderboard = JSON.parse(localStorage.getItem('globalLeaderboard') || '[]');
+            leaderboard.unshift(newEntry);
+            localStorage.setItem('globalLeaderboard', JSON.stringify(leaderboard));
+
+            // 2. Redirect
+            if (difficulty === 'daily') {
+                window.location.href = 'leaderboard.html?mode=daily&new=true';
+            } else {
+                window.location.href = 'leaderboard.html?new=true';
+            }
+        }
     </script>
 </body>
 

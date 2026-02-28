@@ -174,6 +174,9 @@ function loadPromptImage(src) {
             canvas.style.maxHeight = '60vh'; // Prevent it from getting too tall
             canvas.style.objectFit = 'contain';
 
+            // Save the prompt image source for the result page comparison
+            localStorage.setItem('lastPromptImage', src);
+
             setupDrawingContext();
         };
         promptImage.onerror = function () {
@@ -230,16 +233,7 @@ function setupDrawingContext() {
 
 // ===== AUDIO INITIALIZATION =====
 function initializeAudio() {
-    if (bgMusic) {
-        bgMusic.volume = 0.3;
-        bgMusic.play().catch(e => {
-            console.log('Autoplay prevented, user interaction required');
-        });
-    }
-
-    if (dingSound) {
-        dingSound.volume = 0.5;
-    }
+    // Removed background music and ding sound as per user request
 }
 
 // ===== EVENT LISTENERS =====
@@ -291,8 +285,8 @@ function setupEventListeners() {
         document.getElementById('flashlight-overlay').style.setProperty('--y', y + 'px');
     });
 
-    // Enable audio on first user interaction
-    document.addEventListener('click', enableAudio, { once: true });
+    // Enable audio on first user interaction (removed)
+    // document.addEventListener('click', enableAudio, { once: true });
 }
 
 // ===== FLASHLIGHT POWER-UP =====
@@ -411,43 +405,14 @@ function draw(e) {
     }
 }
 
-// Simple Sound Synth
+// Simple Sound Synth (removed)
 function playSound(type) {
-    try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-
-        const audioCtx = new AudioContext();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-
-        if (type === 'click') {
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            oscillator.start();
-            oscillator.stop(audioCtx.currentTime + 0.1);
-        } else if (type === 'success') {
-            oscillator.type = 'triangle';
-            oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
-            oscillator.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.2);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            oscillator.start();
-            oscillator.stop(audioCtx.currentTime + 0.5);
-        }
-    } catch (e) {
-        console.log('Audio error', e);
-    }
+    // Removed sound
 }
 
-// Add global click sound
+// Add global click sound (removed)
 document.addEventListener('click', (e) => {
-    if (e.target.tagName === 'BUTTON' || e.target.closest('button') || e.target.classList.contains('nav-item')) {
-        playSound('click');
-    }
+    // Removed sound
 });
 
 function stopDrawing() {
@@ -545,17 +510,12 @@ function updateTimerDisplay() {
 }
 
 function playDingSound() {
-    if (dingSound) {
-        dingSound.currentTime = 0;
-        dingSound.play().catch(e => console.log('Could not play ding sound'));
-    }
+    // Removed ding sound
 }
 
 // ===== AUDIO FUNCTIONS =====
 function enableAudio() {
-    if (bgMusic && bgMusic.paused) {
-        bgMusic.play().catch(e => console.log('Could not play background music'));
-    }
+    // Removed background music
 }
 
 // ===== FAKE BACKEND SIMULATION =====
@@ -639,49 +599,13 @@ function revealDrawing() {
         height: canvas.height
     }));
 
-    // Show Submission Modal instead of AI Loading
-    showSubmissionUI();
-}
+    // Save final drawing image for result page
+    const drawnImage = canvas.toDataURL();
+    localStorage.setItem('drawnImage', drawnImage);
+    localStorage.setItem('lastGameDifficulty', difficulty);
 
-function showSubmissionUI() {
-    const modal = document.createElement('div');
-    modal.className = 'submission-modal';
-    modal.innerHTML = `
-        <div class="modal-content">
-            <h2>🎨 Masterpiece Complete!</h2>
-            <p>Ready to compete with artists around the world?</p>
-            <input type="text" id="username-input" class="submission-input" placeholder="Enter your artist name" maxlength="15">
-            
-            <div class="game-controls">
-                <button id="replay-btn" class="secondary-btn small" style="width:100%; margin-bottom:1rem"><i class="fas fa-play"></i> Watch Instant Replay</button>
-                <div style="display:flex; gap:10px; width:100%">
-                    <button id="submit-btn" class="primary-btn" style="flex:1">Submit to Contest</button>
-                    <button id="skip-btn" class="secondary-btn" style="flex:1">Skip</button>
-                </div>
-            </div>
-        </div>
-    `;
-
-    document.body.appendChild(modal);
-
-    document.getElementById('submit-btn').addEventListener('click', () => {
-        const username = document.getElementById('username-input').value.trim();
-        if (!username) {
-            alert("Please enter a name to compete!");
-            return;
-        }
-        playSound('success');
-        spawnConfetti();
-        setTimeout(() => saveAndSubmit(username), 1000); // Delay for effect
-    });
-
-    document.getElementById('skip-btn').addEventListener('click', () => {
-        saveLocalOnly();
-    });
-
-    document.getElementById('replay-btn').addEventListener('click', () => {
-        playReplay();
-    });
+    // Redirect directly to results
+    window.location.href = 'result.html';
 }
 
 function redrawVisible() {
@@ -960,39 +884,7 @@ canvas?.addEventListener('contextmenu', function (e) {
 
 // ===== SIDEBAR LOGIC (Shared) =====
 function initSidebar() {
-    // Inject Toggle Button if it doesn't exist (for older pages)
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebar && !document.querySelector('.sidebar-toggle-btn')) {
-        const toggleBtn = document.createElement('button');
-        toggleBtn.className = 'sidebar-toggle-btn';
-        toggleBtn.innerHTML = '<i class="fas fa-arrow-left"></i> <span class="toggle-btn-text">Collapse</span>';
-
-        toggleBtn.addEventListener('click', toggleSidebar);
-        sidebar.appendChild(toggleBtn);
-
-        // Restore state
-        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-        if (isCollapsed) {
-            sidebar.classList.add('collapsed');
-            toggleBtn.innerHTML = '<i class="fas fa-arrow-right"></i> <span class="toggle-btn-text">Expand</span>';
-        }
-    }
-}
-
-function toggleSidebar() {
-    const sidebar = document.querySelector('.sidebar');
-    const toggleBtn = document.querySelector('.sidebar-toggle-btn');
-
-    sidebar.classList.toggle('collapsed');
-    const isCollapsed = sidebar.classList.contains('collapsed');
-
-    localStorage.setItem('sidebarCollapsed', isCollapsed);
-
-    if (isCollapsed) {
-        toggleBtn.innerHTML = '<i class="fas fa-arrow-right"></i> <span class="toggle-btn-text">Expand</span>';
-    } else {
-        toggleBtn.innerHTML = '<i class="fas fa-arrow-left"></i> <span class="toggle-btn-text">Collapse</span>';
-    }
+    // Removed sidebar toggle feature
 }
 
 // Run sidebar init

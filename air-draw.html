@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Draw - Blindraw</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-layout">
+        <nav class="sidebar">
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-item" title="Home"><i class="fas fa-home"></i></a></li>
+                <li><a href="challenges.html" class="nav-item" title="Challenges"><i class="fas fa-fire"></i></a></li>
+                <li><a href="leaderboard.html" class="nav-item" title="Leaderboard"><i class="fas fa-trophy"></i></a></li>
+                <li><a href="profile.html" class="nav-item" title="Gallery"><i class="fas fa-images"></i></a></li>
+                <li><a href="settings.html" class="nav-item" title="Settings"><i class="fas fa-cog"></i></a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <div class="game-container air-draw-container">
+                <header class="game-header">
+                    <h1>✋ Air Draw</h1>
+                    <p class="air-draw-subtitle">Point with index finger to draw. Hold on a color/brush for ~1 sec to select it.</p>
+                </header>
+
+                <!-- Loading overlay -->
+                <div id="air-draw-loading" class="air-draw-loading">
+                    <div class="air-draw-loading-spinner"></div>
+                    <p>Loading hand tracking...</p>
+                    <p class="air-draw-loading-hint">Please allow camera access when prompted</p>
+                </div>
+
+                <!-- Error overlay -->
+                <div id="air-draw-error" class="air-draw-error hidden">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p id="air-draw-error-msg">Camera or hand tracking failed</p>
+                    <button id="air-draw-retry" class="primary-btn">Try Again</button>
+                </div>
+
+                <div id="air-draw-main" class="air-draw-main hidden">
+                    <!-- Camera + Canvas area -->
+                    <div class="air-draw-workspace">
+                        <div class="air-draw-camera-wrapper">
+                            <video id="air-draw-video" autoplay playsinline muted></video>
+                            <canvas id="air-draw-outline"></canvas>
+                            <canvas id="air-draw-canvas"></canvas>
+                            <canvas id="air-draw-debug"></canvas>
+                            <div id="air-draw-cursor" class="air-draw-cursor hidden"><i class="fas fa-pen"></i></div>
+                            <div class="air-draw-gesture-hint" id="air-draw-gesture-hint">
+                                <i class="fas fa-hand-point-up"></i>
+                                <span>Close fist, extend index finger to draw</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Large palette and tools -->
+                    <div class="air-draw-tools">
+                        <div class="air-draw-palette">
+                            <h4><i class="fas fa-palette"></i> Colors</h4>
+                            <div class="air-draw-colors">
+                                <div class="air-draw-color active" data-color="#000000" style="background:#000"></div>
+                                <div class="air-draw-color" data-color="#FF0000" style="background:#F00"></div>
+                                <div class="air-draw-color" data-color="#00FF00" style="background:#0F0"></div>
+                                <div class="air-draw-color" data-color="#0000FF" style="background:#00F"></div>
+                                <div class="air-draw-color" data-color="#FFFF00" style="background:#FF0"></div>
+                                <div class="air-draw-color" data-color="#FF00FF" style="background:#F0F"></div>
+                                <div class="air-draw-color" data-color="#00FFFF" style="background:#0FF"></div>
+                                <div class="air-draw-color" data-color="#FFA500" style="background:#FA0"></div>
+                                <div class="air-draw-color" data-color="#800080" style="background:#808"></div>
+                                <div class="air-draw-color" data-color="#FFC0CB" style="background:#FCC"></div>
+                                <div class="air-draw-color" data-color="#FFFFFF" style="background:#FFF;border:2px solid #333"></div>
+                                <div class="air-draw-color" data-color="#808080" style="background:#888"></div>
+                            </div>
+                        </div>
+                        <div class="air-draw-brushes">
+                            <h4><i class="fas fa-paint-brush"></i> Brush Size</h4>
+                            <div class="air-draw-brush-sizes">
+                                <button class="air-draw-brush active" data-size="4">Small</button>
+                                <button class="air-draw-brush" data-size="8">Medium</button>
+                                <button class="air-draw-brush" data-size="16">Large</button>
+                                <button class="air-draw-brush" data-size="28">Huge</button>
+                            </div>
+                        </div>
+                        <div class="air-draw-actions">
+                            <button id="air-draw-clear" class="tool-btn"><i class="fas fa-eraser"></i> Clear</button>
+                            <button id="air-draw-undo" class="tool-btn"><i class="fas fa-undo"></i> Undo</button>
+                            <button id="air-draw-save" class="primary-btn"><i class="fas fa-save"></i> Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="air-draw.js"></script>
+</body>
+
+</html>
